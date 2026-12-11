@@ -53,17 +53,17 @@ export function UniverseProvider({ children }) {
   }, [verifySession]);
 
   /**
-   * Validates the two authorized names through the backend authentication endpoint.
-   * Sets an HttpOnly signed cookie on the server; keeps pending state until the user
-   * clicks "Enter Our Universe" on the welcome screen.
+   * Validates both authorized member names and their private passwords through
+   * the backend authentication endpoint. Sets an HttpOnly signed cookie on the server;
+   * keeps pending state until the user clicks "Enter Our Universe".
    */
-  const loginWithNames = useCallback(async (firstName, secondName) => {
+  const loginWithNames = useCallback(async ({ firstName, firstPassword, secondName, secondPassword }) => {
     try {
       const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ firstName, secondName }),
+        body: JSON.stringify({ firstName, firstPassword, secondName, secondPassword }),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -98,7 +98,8 @@ export function UniverseProvider({ children }) {
         return {
           ok: false,
           message:
-            data.message || 'Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜',
+            data.message ||
+            'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜',
         };
       }
 

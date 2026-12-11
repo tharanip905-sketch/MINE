@@ -7,17 +7,55 @@ export function getAuthConfig() {
   return {
     allowedFirst: (process.env.ALLOWED_FIRST_NAME || '').trim(),
     allowedSecond: (process.env.ALLOWED_SECOND_NAME || '').trim(),
+    member1PasswordHash: (process.env.MEMBER1_PASSWORD_HASH || '').trim(),
+    member2PasswordHash: (process.env.MEMBER2_PASSWORD_HASH || '').trim(),
     sessionSecret: (process.env.SESSION_SECRET || '').trim(),
   };
 }
 
 export function getMissingEnvVars() {
-  const { allowedFirst, allowedSecond, sessionSecret } = getAuthConfig();
+  const {
+    allowedFirst,
+    allowedSecond,
+    member1PasswordHash,
+    member2PasswordHash,
+    sessionSecret,
+  } = getAuthConfig();
   const missing = [];
   if (!allowedFirst) missing.push('ALLOWED_FIRST_NAME');
   if (!allowedSecond) missing.push('ALLOWED_SECOND_NAME');
+  if (!member1PasswordHash) missing.push('MEMBER1_PASSWORD_HASH');
+  if (!member2PasswordHash) missing.push('MEMBER2_PASSWORD_HASH');
   if (!sessionSecret) missing.push('SESSION_SECRET');
   return missing;
+}
+
+/**
+ * Verifies a plaintext password against a stored salted scrypt hash
+ * formatted as `scrypt$<saltHex>$<derivedKeyHex>`.
+ */
+export function verifyPasswordHash(plainPassword, storedHash) {
+  if (!plainPassword || !storedHash || typeof storedHash !== 'string') return false;
+  const parts = storedHash.trim().split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, saltHex, keyHex] = parts;
+  if (!saltHex || !keyHex) return false;
+
+  try {
+    const expectedKey = Buffer.from(keyHex, 'hex');
+    if (expectedKey.length === 0) return false;
+    const derivedKey = crypto.scryptSync(String(plainPassword), saltHex, expectedKey.length);
+    if (derivedKey.length !== expectedKey.length) return false;
+    return crypto.timingSafeEqual(derivedKey, expectedKey);
+  } catch {
+    return false;
+  }
+}
+
+export function hashPassword(plainPassword) {
+  const saltHex = crypto.randomBytes(16).toString('hex');
+  const derivedHex = crypto.scryptSync(String(plainPassword), saltHex, 64).toString('hex');
+  return `scrypt$${saltHex}$${derivedHex}`;
 }
 
 export function isHttpsRequest(req) {

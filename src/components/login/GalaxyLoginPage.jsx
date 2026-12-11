@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, RotateCcw, ShieldAlert, Lock } from 'lucide-react';
+import { Sparkles, RotateCcw, ShieldAlert, Lock, Eye, EyeOff } from 'lucide-react';
 import { useUniverse } from '../../context/UniverseContext';
 import GalaxyBackground from '../common/GalaxyBackground';
 import FloatingHearts from '../common/FloatingHearts';
@@ -99,7 +99,11 @@ export default function GalaxyLoginPage() {
   const firstInputRef = useRef(null);
 
   const [firstName, setFirstName] = useState('');
+  const [firstPassword, setFirstPassword] = useState('');
   const [secondName, setSecondName] = useState('');
+  const [secondPassword, setSecondPassword] = useState('');
+  const [showPass1, setShowPass1] = useState(false);
+  const [showPass2, setShowPass2] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [errorAnimKey, setErrorAnimKey] = useState(0);
@@ -117,19 +121,27 @@ export default function GalaxyLoginPage() {
     const trimmedFirst = firstName.trim();
     const trimmedSecond = secondName.trim();
 
-    if (!trimmedFirst || !trimmedSecond) {
-      setErrorMsg('Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜');
+    if (!trimmedFirst || !trimmedSecond || !firstPassword || !secondPassword) {
+      setErrorMsg(
+        'Oops! Rendu peru-um rendu private passwords-um enter pannunga! 💜'
+      );
       setErrorAnimKey((k) => k + 1);
       return;
     }
 
     setSubmitting(true);
-    const result = await loginWithNames(trimmedFirst, trimmedSecond);
+    const result = await loginWithNames({
+      firstName: trimmedFirst,
+      firstPassword,
+      secondName: trimmedSecond,
+      secondPassword,
+    });
     setSubmitting(false);
 
     if (!result.ok) {
       setErrorMsg(
-        result.message || 'Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜'
+        result.message ||
+          'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜'
       );
       setErrorAnimKey((k) => k + 1);
     }
@@ -137,8 +149,8 @@ export default function GalaxyLoginPage() {
 
   const handleTryAgain = () => {
     setErrorMsg('');
-    setFirstName('');
-    setSecondName('');
+    setFirstPassword('');
+    setSecondPassword('');
     firstInputRef.current?.focus();
   };
 
@@ -174,10 +186,8 @@ export default function GalaxyLoginPage() {
               <ShieldAlert size={18} />
               <div>
                 <strong>Demo Notice (No Backend Detected):</strong> The authentication server is not
-                reachable. Locally, start the backend (<code>npm run dev:server</code>) and
-                frontend (<code>npm run dev:client</code>), or run <code>npm run dev</code>. On
-                Vercel, ensure <code>api/</code> routes are deployed or <code>VITE_API_BASE_URL</code>{' '}
-                is set.
+                reachable. Start the backend (<code>npm run dev:server</code>) and frontend (
+                <code>npm run dev:client</code>), or run <code>npm run dev</code>.
               </div>
             </div>
           )}
@@ -186,60 +196,137 @@ export default function GalaxyLoginPage() {
             <div className="glass-card demo-warning-banner" role="status">
               <ShieldAlert size={18} />
               <div>
-                <strong>Server Configuration Needed:</strong> Backend is connected, but these
-                Vercel environment variables are missing:{' '}
+                <strong>Password &amp; Environment Setup Required:</strong> Run{' '}
+                <code>npm run setup-passwords</code> locally to configure your private password
+                hashes, and ensure these variables are set in Vercel:{' '}
                 <code>
                   {(missingEnvVars.length > 0
                     ? missingEnvVars
-                    : ['ALLOWED_FIRST_NAME', 'ALLOWED_SECOND_NAME', 'SESSION_SECRET']
+                    : [
+                        'ALLOWED_FIRST_NAME',
+                        'ALLOWED_SECOND_NAME',
+                        'MEMBER1_PASSWORD_HASH',
+                        'MEMBER2_PASSWORD_HASH',
+                        'SESSION_SECRET',
+                      ]
                   ).join(', ')}
                 </code>
-                . Add them in Vercel Project Settings → Environment Variables and redeploy.
+                .
               </div>
             </div>
           )}
 
           <form className="glass-card login-card" onSubmit={handleSubmit} noValidate>
-            <div className="login-inputs-grid">
-              <div className="login-field-group">
-                <label htmlFor="first-person-input" className="login-label">
-                  First Person – Thara
-                </label>
-                <input
-                  ref={firstInputRef}
-                  id="first-person-input"
-                  type="text"
-                  className={`cosmic-input ${errorMsg ? 'has-error' : ''}`}
-                  placeholder="Enter first name…"
-                  value={firstName}
-                  autoComplete="off"
-                  maxLength={40}
-                  onChange={(e) => {
-                    setFirstName(e.target.value);
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  required
-                />
+            <div className="login-members-columns">
+              {/* Member 1 Box */}
+              <div className="member-auth-box">
+                <span className="member-box-badge">Member 1</span>
+
+                <div className="login-field-group">
+                  <label htmlFor="first-person-input" className="login-label">
+                    First Person – Thara
+                  </label>
+                  <input
+                    ref={firstInputRef}
+                    id="first-person-input"
+                    type="text"
+                    className={`cosmic-input ${errorMsg ? 'has-error' : ''}`}
+                    placeholder="Enter first name…"
+                    value={firstName}
+                    autoComplete="username"
+                    maxLength={40}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    required
+                  />
+                </div>
+
+                <div className="login-field-group">
+                  <label htmlFor="first-password-input" className="login-label">
+                    Private Password (Thara)
+                  </label>
+                  <div className="password-input-wrap">
+                    <input
+                      id="first-password-input"
+                      type={showPass1 ? 'text' : 'password'}
+                      className={`cosmic-input password-field ${errorMsg ? 'has-error' : ''}`}
+                      placeholder="Enter Thara's password…"
+                      value={firstPassword}
+                      autoComplete="current-password"
+                      maxLength={128}
+                      onChange={(e) => {
+                        setFirstPassword(e.target.value);
+                        if (errorMsg) setErrorMsg('');
+                      }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowPass1((v) => !v)}
+                      aria-label={showPass1 ? 'Hide Thara password' : 'Show Thara password'}
+                    >
+                      {showPass1 ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div className="login-field-group">
-                <label htmlFor="second-person-input" className="login-label">
-                  Second Person – Thiru
-                </label>
-                <input
-                  id="second-person-input"
-                  type="text"
-                  className={`cosmic-input ${errorMsg ? 'has-error' : ''}`}
-                  placeholder="Enter second name…"
-                  value={secondName}
-                  autoComplete="off"
-                  maxLength={40}
-                  onChange={(e) => {
-                    setSecondName(e.target.value);
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  required
-                />
+              {/* Member 2 Box */}
+              <div className="member-auth-box">
+                <span className="member-box-badge">Member 2</span>
+
+                <div className="login-field-group">
+                  <label htmlFor="second-person-input" className="login-label">
+                    Second Person – Thiru
+                  </label>
+                  <input
+                    id="second-person-input"
+                    type="text"
+                    className={`cosmic-input ${errorMsg ? 'has-error' : ''}`}
+                    placeholder="Enter second name…"
+                    value={secondName}
+                    autoComplete="username"
+                    maxLength={40}
+                    onChange={(e) => {
+                      setSecondName(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    required
+                  />
+                </div>
+
+                <div className="login-field-group">
+                  <label htmlFor="second-password-input" className="login-label">
+                    Private Password (Thiru)
+                  </label>
+                  <div className="password-input-wrap">
+                    <input
+                      id="second-password-input"
+                      type={showPass2 ? 'text' : 'password'}
+                      className={`cosmic-input password-field ${errorMsg ? 'has-error' : ''}`}
+                      placeholder="Enter Thiru's password…"
+                      value={secondPassword}
+                      autoComplete="current-password"
+                      maxLength={128}
+                      onChange={(e) => {
+                        setSecondPassword(e.target.value);
+                        if (errorMsg) setErrorMsg('');
+                      }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowPass2((v) => !v)}
+                      aria-label={showPass2 ? 'Hide Thiru password' : 'Show Thiru password'}
+                    >
+                      {showPass2 ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -272,8 +359,8 @@ export default function GalaxyLoginPage() {
             <p className="privacy-disclaimer">
               <Lock size={13} />
               <span>
-                Protected by server-side session cookies. Unauthorized access to private sections
-                and photographs is blocked.
+                Passwords are verified via salted scrypt hashes on the backend and protected with
+                HttpOnly session cookies.
               </span>
             </p>
           </form>

@@ -3,6 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import {
+  COOKIE_NAME,
+  SESSION_TTL_MS,
+  parseCookies,
+  readJsonBody,
+  safeCompareCaseInsensitive,
+  signToken,
+  verifyPasswordHash,
+  verifyToken,
+} from '../api/_lib/auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -31,16 +41,27 @@ const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || '0.0.0.0';
 const ALLOWED_FIRST = (process.env.ALLOWED_FIRST_NAME || '').trim();
 const ALLOWED_SECOND = (process.env.ALLOWED_SECOND_NAME || '').trim();
+const MEMBER1_PASSWORD_HASH = (process.env.MEMBER1_PASSWORD_HASH || '').trim();
+const MEMBER2_PASSWORD_HASH = (process.env.MEMBER2_PASSWORD_HASH || '').trim();
 const FRONTEND_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
 
-// Ephemeral runtime secret fallback if SESSION_SECRET is unset in local single-process mode
 const SESSION_SECRET =
-  process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const COOKIE_NAME = 'olu_session';
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+  (process.env.SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
+
+const INVALID_CREDS_MSG =
+  'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜';
+
+function getMissingLocalVars() {
+  const missing = [];
+  if (!ALLOWED_FIRST) missing.push('ALLOWED_FIRST_NAME');
+  if (!ALLOWED_SECOND) missing.push('ALLOWED_SECOND_NAME');
+  if (!MEMBER1_PASSWORD_HASH) missing.push('MEMBER1_PASSWORD_HASH');
+  if (!MEMBER2_PASSWORD_HASH) missing.push('MEMBER2_PASSWORD_HASH');
+  return missing;
+}
 
 function getCorsHeaders(req) {
   const origin = req.headers.origin;
@@ -87,88 +108,9 @@ function sendJson(req, res, status, payload, extraHeaders = {}) {
   res.end(body);
 }
 
-function parseCookies(req) {
-  const header = req.headers.cookie || '';
-  const out = {};
-  for (const part of header.split(';')) {
-    const idx = part.indexOf('=');
-    if (idx === -1) continue;
-    const k = part.slice(0, idx).trim();
-    const v = part.slice(idx + 1).trim();
-    try {
-      out[k] = decodeURIComponent(v);
-    } catch {
-      out[k] = v;
-    }
-  }
-  return out;
-}
-
-function signToken(payloadObj) {
-  const data = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(data)
-    .digest('base64url');
-  return `${data}.${sig}`;
-}
-
-function verifyToken(token) {
-  if (!token || typeof token !== 'string') return null;
-  const parts = token.split('.');
-  if (parts.length !== 2) return null;
-  const [data, sig] = parts;
-  const expectedSig = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(data)
-    .digest('base64url');
-
-  const sigBuf = Buffer.from(sig);
-  const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-    if (!parsed.exp || Date.now() > parsed.exp) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
 function getAuthenticatedSession(req) {
   const cookies = parseCookies(req);
-  return verifyToken(cookies[COOKIE_NAME]);
-}
-
-function safeCompareCaseInsensitive(input, expected) {
-  if (!expected) return false;
-  const a = Buffer.from(String(input || '').trim().toLowerCase(), 'utf8');
-  const b = Buffer.from(expected.trim().toLowerCase(), 'utf8');
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
-function readJsonBody(req) {
-  return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
-      if (raw.length > 16 * 1024) {
-        reject(new Error('Request too large'));
-      }
-    });
-    req.on('end', () => {
-      try {
-        resolve(raw ? JSON.parse(raw) : {});
-      } catch {
-        reject(new Error('Invalid JSON payload'));
-      }
-    });
-    req.on('error', reject);
-  });
+  return verifyToken(cookies[COOKIE_NAME], SESSION_SECRET);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -182,24 +124,29 @@ const server = http.createServer(async (req, res) => {
   const pathname = urlObj.pathname;
 
   if (req.method === 'GET' && pathname === '/api/health') {
+    const missing = getMissingLocalVars();
     return sendJson(req, res, 200, {
       ok: true,
-      configured: Boolean(ALLOWED_FIRST && ALLOWED_SECOND),
+      configured: missing.length === 0,
+      missing,
     });
   }
 
   if (req.method === 'GET' && pathname === '/api/auth/session') {
-    const isConfigured = Boolean(ALLOWED_FIRST && ALLOWED_SECOND);
+    const missing = getMissingLocalVars();
+    const configured = missing.length === 0;
     const session = getAuthenticatedSession(req);
     if (!session) {
       return sendJson(req, res, 200, {
         authenticated: false,
-        configured: isConfigured,
+        configured,
+        missing,
       });
     }
     return sendJson(req, res, 200, {
       authenticated: true,
-      configured: isConfigured,
+      configured,
+      missing,
       members: {
         member1: session.member1,
         member2: session.member2,
@@ -209,11 +156,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && pathname === '/api/auth/login') {
-    if (!ALLOWED_FIRST || !ALLOWED_SECOND) {
+    const missing = getMissingLocalVars();
+    if (missing.length > 0) {
       return sendJson(req, res, 503, {
         ok: false,
-        misconfigured: true,
-        message: 'Server authentication environment variables are not configured.',
+        missing,
+        message: `Server authentication setup incomplete. Missing: ${missing.join(', ')}.`,
       });
     }
 
@@ -221,29 +169,36 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const firstName = String(body.firstName || '').trim();
       const secondName = String(body.secondName || '').trim();
+      const firstPassword = String(body.firstPassword || '');
+      const secondPassword = String(body.secondPassword || '');
 
-      if (!firstName || !secondName) {
+      if (!firstName || !secondName || !firstPassword || !secondPassword) {
         return sendJson(req, res, 400, {
           ok: false,
-          message: 'Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜',
+          message: INVALID_CREDS_MSG,
         });
       }
 
       const firstMatches = safeCompareCaseInsensitive(firstName, ALLOWED_FIRST);
       const secondMatches = safeCompareCaseInsensitive(secondName, ALLOWED_SECOND);
+      const pass1Matches = verifyPasswordHash(firstPassword, MEMBER1_PASSWORD_HASH);
+      const pass2Matches = verifyPasswordHash(secondPassword, MEMBER2_PASSWORD_HASH);
 
-      if (!firstMatches || !secondMatches) {
+      if (!firstMatches || !secondMatches || !pass1Matches || !pass2Matches) {
         return sendJson(req, res, 401, {
           ok: false,
-          message: 'Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜',
+          message: INVALID_CREDS_MSG,
         });
       }
 
-      const token = signToken({
-        member1: ALLOWED_FIRST,
-        member2: ALLOWED_SECOND,
-        exp: Date.now() + SESSION_TTL_MS,
-      });
+      const token = signToken(
+        {
+          member1: ALLOWED_FIRST,
+          member2: ALLOWED_SECOND,
+          exp: Date.now() + SESSION_TTL_MS,
+        },
+        SESSION_SECRET
+      );
 
       const cookieStr = buildCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000));
 
@@ -321,7 +276,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(req, res, 404, { ok: false, message: 'Private endpoint not found.' });
   }
 
-  sendJson(req, res, 404, { ok: false, message: 'Not found.' });
+  sendJson(res, 404, { ok: false, message: 'Not found.' });
 });
 
 server.listen(PORT, HOST, () => {
