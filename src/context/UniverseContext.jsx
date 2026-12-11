@@ -53,17 +53,17 @@ export function UniverseProvider({ children }) {
   }, [verifySession]);
 
   /**
-   * Validates both authorized member names and their private passwords through
-   * the backend authentication endpoint. Sets an HttpOnly signed cookie on the server;
-   * keeps pending state until the user clicks "Enter Our Universe".
+   * Validates the private universe password on the backend endpoint.
+   * Sets an HttpOnly signed cookie on the server; keeps pending state until the
+   * welcome animation completes and enters the homepage.
    */
-  const loginWithNames = useCallback(async ({ firstName, firstPassword, secondName, secondPassword }) => {
+  const loginWithPassword = useCallback(async (password) => {
     try {
       const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ firstName, firstPassword, secondName, secondPassword }),
+        body: JSON.stringify({ password }),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -74,7 +74,7 @@ export function UniverseProvider({ children }) {
           ok: false,
           noBackend: true,
           message:
-            'Authentication server is unreachable. Start the backend (`npm run dev:server`) and frontend (`npm run dev:client`) or configure VITE_API_BASE_URL.',
+            'Authentication server is unreachable. Start the backend (`npm run dev:server`) and frontend (`npm run dev:client`) or check your Vercel API deployment.',
         };
       }
 
@@ -88,7 +88,7 @@ export function UniverseProvider({ children }) {
           misconfigured: true,
           message:
             data.message ||
-            'Server environment variables (ALLOWED_FIRST_NAME, ALLOWED_SECOND_NAME, SESSION_SECRET) are not configured.',
+            'Server environment variables (UNIVERSE_PASSWORD_HASH, SESSION_SECRET) are not configured.',
         };
       }
 
@@ -97,9 +97,7 @@ export function UniverseProvider({ children }) {
       if (!res.ok || !data.ok) {
         return {
           ok: false,
-          message:
-            data.message ||
-            'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜',
+          message: data.message || 'Wrong password da! Namma secret nyabagam illaya? 🥺💗',
         };
       }
 
@@ -153,7 +151,7 @@ export function UniverseProvider({ children }) {
     backendAvailable,
     backendConfigured,
     missingEnvVars,
-    loginWithNames,
+    loginWithPassword,
     confirmEnterUniverse,
     logout,
   };

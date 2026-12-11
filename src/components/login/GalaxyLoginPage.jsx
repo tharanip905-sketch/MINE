@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, RotateCcw, ShieldAlert, Lock, Eye, EyeOff } from 'lucide-react';
 import { useUniverse } from '../../context/UniverseContext';
@@ -41,7 +41,13 @@ function CuteAnimeCoupleIllustration() {
           <circle cx="60.8" cy="49.2" r="1.4" fill="#ffffff" />
           <ellipse cx="36" cy="58" rx="4.8" ry="2.6" fill="#ff8fab" opacity="0.55" />
           <ellipse cx="68" cy="58" rx="4.8" ry="2.6" fill="#ff8fab" opacity="0.55" />
-          <path d="M46 61 Q52 66 58 61" fill="none" stroke="#9d4d6b" strokeWidth="2.2" strokeLinecap="round" />
+          <path
+            d="M46 61 Q52 66 58 61"
+            fill="none"
+            stroke="#9d4d6b"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
         </g>
 
         {/* Center mini heart spark */}
@@ -77,7 +83,13 @@ function CuteAnimeCoupleIllustration() {
           <circle cx="60.8" cy="49.2" r="1.4" fill="#ffffff" />
           <ellipse cx="35" cy="58" rx="4.8" ry="2.6" fill="#ff7eb6" opacity="0.58" />
           <ellipse cx="69" cy="58" rx="4.8" ry="2.6" fill="#ff7eb6" opacity="0.58" />
-          <path d="M46 61 Q52 66 58 61" fill="none" stroke="#a64468" strokeWidth="2.2" strokeLinecap="round" />
+          <path
+            d="M46 61 Q52 66 58 61"
+            fill="none"
+            stroke="#a64468"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
         </g>
       </svg>
     </div>
@@ -92,18 +104,14 @@ export default function GalaxyLoginPage() {
     backendConfigured,
     missingEnvVars,
     pendingSession,
-    loginWithNames,
+    loginWithPassword,
     confirmEnterUniverse,
   } = useUniverse();
   const navigate = useNavigate();
-  const firstInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
 
-  const [firstName, setFirstName] = useState('');
-  const [firstPassword, setFirstPassword] = useState('');
-  const [secondName, setSecondName] = useState('');
-  const [secondPassword, setSecondPassword] = useState('');
-  const [showPass1, setShowPass1] = useState(false);
-  const [showPass2, setShowPass2] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [errorAnimKey, setErrorAnimKey] = useState(0);
@@ -118,46 +126,32 @@ export default function GalaxyLoginPage() {
     e.preventDefault();
     setErrorMsg('');
 
-    const trimmedFirst = firstName.trim();
-    const trimmedSecond = secondName.trim();
-
-    if (!trimmedFirst || !trimmedSecond || !firstPassword || !secondPassword) {
-      setErrorMsg(
-        'Oops! Rendu peru-um rendu private passwords-um enter pannunga! 💜'
-      );
+    if (!password) {
+      setErrorMsg('Wrong password da! Namma secret nyabagam illaya? 🥺💗');
       setErrorAnimKey((k) => k + 1);
       return;
     }
 
     setSubmitting(true);
-    const result = await loginWithNames({
-      firstName: trimmedFirst,
-      firstPassword,
-      secondName: trimmedSecond,
-      secondPassword,
-    });
+    const result = await loginWithPassword(password);
     setSubmitting(false);
 
     if (!result.ok) {
-      setErrorMsg(
-        result.message ||
-          'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜'
-      );
+      setErrorMsg(result.message || 'Wrong password da! Namma secret nyabagam illaya? 🥺💗');
       setErrorAnimKey((k) => k + 1);
     }
   };
 
   const handleTryAgain = () => {
     setErrorMsg('');
-    setFirstPassword('');
-    setSecondPassword('');
-    firstInputRef.current?.focus();
+    setPassword('');
+    passwordInputRef.current?.focus();
   };
 
-  const handleEnterUniverse = () => {
+  const handleEnterUniverse = useCallback(() => {
     confirmEnterUniverse();
     navigate('/universe', { replace: true });
-  };
+  }, [confirmEnterUniverse, navigate]);
 
   const isSuccessOpen = Boolean(pendingSession);
 
@@ -167,7 +161,7 @@ export default function GalaxyLoginPage() {
       <FloatingHearts count={14} />
 
       {!isSuccessOpen && (
-        <main className="login-container">
+        <main className="login-container single-password-container">
           <div className="login-hero">
             <div className="login-heart-stage">
               <GlowingHeart size={58} />
@@ -185,9 +179,10 @@ export default function GalaxyLoginPage() {
             <div className="glass-card demo-warning-banner" role="status">
               <ShieldAlert size={18} />
               <div>
-                <strong>Demo Notice (No Backend Detected):</strong> The authentication server is not
-                reachable. Start the backend (<code>npm run dev:server</code>) and frontend (
-                <code>npm run dev:client</code>), or run <code>npm run dev</code>.
+                <strong>Authentication Server Offline:</strong> Private pages and memories remain
+                locked because the backend authentication server is unreachable. Start the backend
+                (<code>npm run dev:server</code>) and frontend (<code>npm run dev:client</code>), or
+                run <code>npm run dev</code>.
               </div>
             </div>
           )}
@@ -196,19 +191,12 @@ export default function GalaxyLoginPage() {
             <div className="glass-card demo-warning-banner" role="status">
               <ShieldAlert size={18} />
               <div>
-                <strong>Password &amp; Environment Setup Required:</strong> Run{' '}
-                <code>npm run setup-passwords</code> locally to configure your private password
-                hashes, and ensure these variables are set in Vercel:{' '}
+                <strong>Server Configuration Needed:</strong> Backend is running, but these
+                environment variables are missing:{' '}
                 <code>
                   {(missingEnvVars.length > 0
                     ? missingEnvVars
-                    : [
-                        'ALLOWED_FIRST_NAME',
-                        'ALLOWED_SECOND_NAME',
-                        'MEMBER1_PASSWORD_HASH',
-                        'MEMBER2_PASSWORD_HASH',
-                        'SESSION_SECRET',
-                      ]
+                    : ['UNIVERSE_PASSWORD_HASH', 'SESSION_SECRET']
                   ).join(', ')}
                 </code>
                 .
@@ -217,116 +205,36 @@ export default function GalaxyLoginPage() {
           )}
 
           <form className="glass-card login-card" onSubmit={handleSubmit} noValidate>
-            <div className="login-members-columns">
-              {/* Member 1 Box */}
-              <div className="member-auth-box">
-                <span className="member-box-badge">Member 1</span>
-
-                <div className="login-field-group">
-                  <label htmlFor="first-person-input" className="login-label">
-                    First Person – Thara
-                  </label>
-                  <input
-                    ref={firstInputRef}
-                    id="first-person-input"
-                    type="text"
-                    className={`cosmic-input ${errorMsg ? 'has-error' : ''}`}
-                    placeholder="Enter first name…"
-                    value={firstName}
-                    autoComplete="username"
-                    maxLength={40}
-                    onChange={(e) => {
-                      setFirstName(e.target.value);
-                      if (errorMsg) setErrorMsg('');
-                    }}
-                    required
-                  />
-                </div>
-
-                <div className="login-field-group">
-                  <label htmlFor="first-password-input" className="login-label">
-                    Private Password (Thara)
-                  </label>
-                  <div className="password-input-wrap">
-                    <input
-                      id="first-password-input"
-                      type={showPass1 ? 'text' : 'password'}
-                      className={`cosmic-input password-field ${errorMsg ? 'has-error' : ''}`}
-                      placeholder="Enter Thara's password…"
-                      value={firstPassword}
-                      autoComplete="current-password"
-                      maxLength={128}
-                      onChange={(e) => {
-                        setFirstPassword(e.target.value);
-                        if (errorMsg) setErrorMsg('');
-                      }}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle-btn"
-                      onClick={() => setShowPass1((v) => !v)}
-                      aria-label={showPass1 ? 'Hide Thara password' : 'Show Thara password'}
-                    >
-                      {showPass1 ? <EyeOff size={17} /> : <Eye size={17} />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Member 2 Box */}
-              <div className="member-auth-box">
-                <span className="member-box-badge">Member 2</span>
-
-                <div className="login-field-group">
-                  <label htmlFor="second-person-input" className="login-label">
-                    Second Person – Thiru
-                  </label>
-                  <input
-                    id="second-person-input"
-                    type="text"
-                    className={`cosmic-input ${errorMsg ? 'has-error' : ''}`}
-                    placeholder="Enter second name…"
-                    value={secondName}
-                    autoComplete="username"
-                    maxLength={40}
-                    onChange={(e) => {
-                      setSecondName(e.target.value);
-                      if (errorMsg) setErrorMsg('');
-                    }}
-                    required
-                  />
-                </div>
-
-                <div className="login-field-group">
-                  <label htmlFor="second-password-input" className="login-label">
-                    Private Password (Thiru)
-                  </label>
-                  <div className="password-input-wrap">
-                    <input
-                      id="second-password-input"
-                      type={showPass2 ? 'text' : 'password'}
-                      className={`cosmic-input password-field ${errorMsg ? 'has-error' : ''}`}
-                      placeholder="Enter Thiru's password…"
-                      value={secondPassword}
-                      autoComplete="current-password"
-                      maxLength={128}
-                      onChange={(e) => {
-                        setSecondPassword(e.target.value);
-                        if (errorMsg) setErrorMsg('');
-                      }}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle-btn"
-                      onClick={() => setShowPass2((v) => !v)}
-                      aria-label={showPass2 ? 'Hide Thiru password' : 'Show Thiru password'}
-                    >
-                      {showPass2 ? <EyeOff size={17} /> : <Eye size={17} />}
-                    </button>
-                  </div>
-                </div>
+            <div className="login-field-group single-password-group">
+              <label htmlFor="universe-password-input" className="login-label">
+                Secret Password
+              </label>
+              <div className="password-input-wrap">
+                <input
+                  ref={passwordInputRef}
+                  id="universe-password-input"
+                  type={showPassword ? 'text' : 'password'}
+                  className={`cosmic-input password-field glowing-password-input ${
+                    errorMsg ? 'has-error' : ''
+                  }`}
+                  placeholder="Enter our secret password..."
+                  value={password}
+                  autoComplete="current-password"
+                  maxLength={128}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
             </div>
 
@@ -359,8 +267,8 @@ export default function GalaxyLoginPage() {
             <p className="privacy-disclaimer">
               <Lock size={13} />
               <span>
-                Passwords are verified via salted scrypt hashes on the backend and protected with
-                HttpOnly session cookies.
+                Protected by server-side salted scrypt password hashing and HttpOnly session
+                cookies.
               </span>
             </p>
           </form>

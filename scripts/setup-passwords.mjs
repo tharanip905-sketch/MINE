@@ -68,27 +68,24 @@ function upsertEnvVars(updates) {
     }
   }
 
-  fs.writeFileSync(ENV_PATH, nextLines.filter((l, i, arr) => i < arr.length - 1 || l !== '').join('\n') + '\n', 'utf8');
+  fs.writeFileSync(
+    ENV_PATH,
+    nextLines.filter((l, i, arr) => i < arr.length - 1 || l !== '').join('\n') + '\n',
+    'utf8'
+  );
 }
 
 async function main() {
-  console.log('\n=== OUR LITTLE UNIVERSE — Private Password Setup ===');
-  console.log('Passwords are hashed locally with salted scrypt. Plaintext passwords are never saved.\n');
+  console.log('\n=== OUR LITTLE UNIVERSE — Password Hash Setup ===');
+  console.log('Your secret password is hashed locally with salted scrypt. Plaintext is never saved.\n');
 
-  const p1 = await askHidden('Enter private password for Member 1 (Thara): ');
-  if (p1.trim().length < 4) {
-    console.error('Error: Password for Member 1 must be at least 4 characters.');
+  const password = await askHidden('Enter your secret universe password: ');
+  if (password.length < 4) {
+    console.error('Error: Password must be at least 4 characters.');
     process.exit(1);
   }
 
-  const p2 = await askHidden('Enter private password for Member 2 (Thiru): ');
-  if (p2.trim().length < 4) {
-    console.error('Error: Password for Member 2 must be at least 4 characters.');
-    process.exit(1);
-  }
-
-  const hash1 = hashPassword(p1);
-  const hash2 = hashPassword(p2);
+  const hash = hashPassword(password);
 
   let sessionSecret = '';
   if (fs.existsSync(ENV_PATH)) {
@@ -103,18 +100,14 @@ async function main() {
     PORT: '3001',
     ALLOWED_FIRST_NAME: 'Thara',
     ALLOWED_SECOND_NAME: 'Thiru',
-    MEMBER1_PASSWORD_HASH: hash1,
-    MEMBER2_PASSWORD_HASH: hash2,
+    UNIVERSE_PASSWORD_HASH: hash,
     SESSION_SECRET: sessionSecret,
   });
 
-  console.log('Saved salted password hashes to local .env (gitignored).\n');
-  console.log('Copy these exact values into Vercel -> Project Settings -> Environment Variables:');
+  console.log('Saved salted scrypt hash to local .env (gitignored).\n');
+  console.log('Set these exact variables in Vercel -> Project Settings -> Environment Variables:');
   console.log('------------------------------------------------------------------------');
-  console.log('ALLOWED_FIRST_NAME=Thara');
-  console.log('ALLOWED_SECOND_NAME=Thiru');
-  console.log(`MEMBER1_PASSWORD_HASH=${hash1}`);
-  console.log(`MEMBER2_PASSWORD_HASH=${hash2}`);
+  console.log(`UNIVERSE_PASSWORD_HASH=${hash}`);
   console.log(`SESSION_SECRET=${sessionSecret}`);
   console.log('------------------------------------------------------------------------\n');
 }

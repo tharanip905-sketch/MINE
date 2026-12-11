@@ -8,7 +8,6 @@ import {
   SESSION_TTL_MS,
   parseCookies,
   readJsonBody,
-  safeCompareCaseInsensitive,
   signToken,
   verifyPasswordHash,
   verifyToken,
@@ -39,10 +38,9 @@ loadEnvFile();
 
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || '0.0.0.0';
-const ALLOWED_FIRST = (process.env.ALLOWED_FIRST_NAME || '').trim();
-const ALLOWED_SECOND = (process.env.ALLOWED_SECOND_NAME || '').trim();
-const MEMBER1_PASSWORD_HASH = (process.env.MEMBER1_PASSWORD_HASH || '').trim();
-const MEMBER2_PASSWORD_HASH = (process.env.MEMBER2_PASSWORD_HASH || '').trim();
+const MEMBER_1 = (process.env.ALLOWED_FIRST_NAME || 'Thara').trim();
+const MEMBER_2 = (process.env.ALLOWED_SECOND_NAME || 'Thiru').trim();
+const UNIVERSE_PASSWORD_HASH = (process.env.UNIVERSE_PASSWORD_HASH || '').trim();
 const FRONTEND_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',')
   .map((s) => s.trim())
@@ -51,15 +49,11 @@ const FRONTEND_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,htt
 const SESSION_SECRET =
   (process.env.SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 
-const INVALID_CREDS_MSG =
-  'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜';
+const WRONG_PASSWORD_MSG = 'Wrong password da! Namma secret nyabagam illaya? 🥺💗';
 
 function getMissingLocalVars() {
   const missing = [];
-  if (!ALLOWED_FIRST) missing.push('ALLOWED_FIRST_NAME');
-  if (!ALLOWED_SECOND) missing.push('ALLOWED_SECOND_NAME');
-  if (!MEMBER1_PASSWORD_HASH) missing.push('MEMBER1_PASSWORD_HASH');
-  if (!MEMBER2_PASSWORD_HASH) missing.push('MEMBER2_PASSWORD_HASH');
+  if (!UNIVERSE_PASSWORD_HASH) missing.push('UNIVERSE_PASSWORD_HASH');
   return missing;
 }
 
@@ -167,34 +161,27 @@ const server = http.createServer(async (req, res) => {
 
     try {
       const body = await readJsonBody(req);
-      const firstName = String(body.firstName || '').trim();
-      const secondName = String(body.secondName || '').trim();
-      const firstPassword = String(body.firstPassword || '');
-      const secondPassword = String(body.secondPassword || '');
+      const password = typeof body.password === 'string' ? body.password : '';
 
-      if (!firstName || !secondName || !firstPassword || !secondPassword) {
+      if (!password) {
         return sendJson(req, res, 400, {
           ok: false,
-          message: INVALID_CREDS_MSG,
+          message: WRONG_PASSWORD_MSG,
         });
       }
 
-      const firstMatches = safeCompareCaseInsensitive(firstName, ALLOWED_FIRST);
-      const secondMatches = safeCompareCaseInsensitive(secondName, ALLOWED_SECOND);
-      const pass1Matches = verifyPasswordHash(firstPassword, MEMBER1_PASSWORD_HASH);
-      const pass2Matches = verifyPasswordHash(secondPassword, MEMBER2_PASSWORD_HASH);
-
-      if (!firstMatches || !secondMatches || !pass1Matches || !pass2Matches) {
+      const matches = verifyPasswordHash(password, UNIVERSE_PASSWORD_HASH);
+      if (!matches) {
         return sendJson(req, res, 401, {
           ok: false,
-          message: INVALID_CREDS_MSG,
+          message: WRONG_PASSWORD_MSG,
         });
       }
 
       const token = signToken(
         {
-          member1: ALLOWED_FIRST,
-          member2: ALLOWED_SECOND,
+          member1: MEMBER_1,
+          member2: MEMBER_2,
           exp: Date.now() + SESSION_TTL_MS,
         },
         SESSION_SECRET
@@ -209,8 +196,8 @@ const server = http.createServer(async (req, res) => {
         {
           ok: true,
           members: {
-            member1: ALLOWED_FIRST,
-            member2: ALLOWED_SECOND,
+            member1: MEMBER_1,
+            member2: MEMBER_2,
           },
           photo: '/images/profile-couple.jpg',
         },

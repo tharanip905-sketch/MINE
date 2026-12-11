@@ -1,12 +1,25 @@
+import { useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import GlowingHeart from '../common/GlowingHeart';
 import FloatingHearts from '../common/FloatingHearts';
 import './UnlockOverlay.css';
 
-export default function UnlockOverlay({ member1, member2, onEnter }) {
+export default function UnlockOverlay({ member1 = 'Thara', member2 = 'Thiru', onEnter }) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      onEnter();
+    }, 2600);
+    return () => window.clearTimeout(timer);
+  }, [onEnter]);
+
   return (
-    <div className="unlock-overlay" role="dialog" aria-modal="true" aria-labelledby="unlock-welcome-title">
-      <FloatingHearts count={22} />
+    <div
+      className="unlock-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="unlock-welcome-title"
+    >
+      <FloatingHearts count={24} />
 
       <div className="unlock-burst-ring" aria-hidden="true" />
       <div className="unlock-burst-ring delay-1" aria-hidden="true" />
@@ -19,17 +32,14 @@ export default function UnlockOverlay({ member1, member2, onEnter }) {
         </div>
 
         <div className="unlock-heart-center">
-          <GlowingHeart size={68} />
+          <GlowingHeart size={74} />
         </div>
 
         <h2 id="unlock-welcome-title" className="unlock-welcome-heading">
-          Welcome {member1} &amp; {member2}! 🥹❤️
+          Welcome to our little universe, {member1} &amp; {member2}! 🥹❤️
         </h2>
 
-        <p className="unlock-welcome-message">
-          Finally, namma little universe-kulla welcome! Inga irukkura ovvoru memory-um namma
-          story-oda oru part dhaan. 💜
-        </p>
+        <p className="unlock-welcome-message">Opening our private cosmos of memories…</p>
 
         <button type="button" className="btn btn-primary unlock-enter-btn" onClick={onEnter}>
           <Sparkles size={18} />

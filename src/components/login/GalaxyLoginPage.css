@@ -85,6 +85,26 @@
   box-shadow: 0 24px 60px rgba(4, 1, 16, 0.72), 0 0 38px rgba(185, 154, 255, 0.22);
 }
 
+.login-container.single-password-container {
+  max-width: 560px;
+}
+
+.single-password-group {
+  margin-bottom: 22px;
+}
+
+.glowing-password-input {
+  padding: 14px 48px 14px 18px;
+  font-size: 1rem;
+  border-color: rgba(185, 154, 255, 0.44);
+  box-shadow: 0 0 22px rgba(185, 154, 255, 0.16), inset 0 0 12px rgba(242, 167, 213, 0.08);
+}
+
+.glowing-password-input:focus {
+  border-color: var(--accent-pink);
+  box-shadow: 0 0 0 3px rgba(242, 167, 213, 0.24), 0 0 28px rgba(185, 154, 255, 0.34);
+}
+
 .login-members-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -236,7 +256,27 @@
   .login-card {
     padding: 22px 16px;
   }
-  .login-members-columns {
+  .login-container.single-password-container {
+  max-width: 560px;
+}
+
+.single-password-group {
+  margin-bottom: 22px;
+}
+
+.glowing-password-input {
+  padding: 14px 48px 14px 18px;
+  font-size: 1rem;
+  border-color: rgba(185, 154, 255, 0.44);
+  box-shadow: 0 0 22px rgba(185, 154, 255, 0.16), inset 0 0 12px rgba(242, 167, 213, 0.08);
+}
+
+.glowing-password-input:focus {
+  border-color: var(--accent-pink);
+  box-shadow: 0 0 0 3px rgba(242, 167, 213, 0.24), 0 0 28px rgba(185, 154, 255, 0.34);
+}
+
+.login-members-columns {
     grid-template-columns: 1fr;
   }
   .login-anime-couple {

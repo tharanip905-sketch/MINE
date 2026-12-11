@@ -5,34 +5,24 @@ export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 export function getAuthConfig() {
   return {
-    allowedFirst: (process.env.ALLOWED_FIRST_NAME || '').trim(),
-    allowedSecond: (process.env.ALLOWED_SECOND_NAME || '').trim(),
-    member1PasswordHash: (process.env.MEMBER1_PASSWORD_HASH || '').trim(),
-    member2PasswordHash: (process.env.MEMBER2_PASSWORD_HASH || '').trim(),
+    member1: (process.env.ALLOWED_FIRST_NAME || 'Thara').trim(),
+    member2: (process.env.ALLOWED_SECOND_NAME || 'Thiru').trim(),
+    universePasswordHash: (process.env.UNIVERSE_PASSWORD_HASH || '').trim(),
     sessionSecret: (process.env.SESSION_SECRET || '').trim(),
   };
 }
 
 export function getMissingEnvVars() {
-  const {
-    allowedFirst,
-    allowedSecond,
-    member1PasswordHash,
-    member2PasswordHash,
-    sessionSecret,
-  } = getAuthConfig();
+  const { universePasswordHash, sessionSecret } = getAuthConfig();
   const missing = [];
-  if (!allowedFirst) missing.push('ALLOWED_FIRST_NAME');
-  if (!allowedSecond) missing.push('ALLOWED_SECOND_NAME');
-  if (!member1PasswordHash) missing.push('MEMBER1_PASSWORD_HASH');
-  if (!member2PasswordHash) missing.push('MEMBER2_PASSWORD_HASH');
+  if (!universePasswordHash) missing.push('UNIVERSE_PASSWORD_HASH');
   if (!sessionSecret) missing.push('SESSION_SECRET');
   return missing;
 }
 
 /**
  * Verifies a plaintext password against a stored salted scrypt hash
- * formatted as `scrypt$<saltHex>$<derivedKeyHex>`.
+ * formatted as `scrypt$<saltHex>$<derivedKeyHex>`. Verification is strictly case-sensitive.
  */
 export function verifyPasswordHash(plainPassword, storedHash) {
   if (!plainPassword || !storedHash || typeof storedHash !== 'string') return false;
@@ -125,14 +115,6 @@ export function getAuthenticatedSession(req) {
   if (!sessionSecret) return null;
   const cookies = parseCookies(req);
   return verifyToken(cookies[COOKIE_NAME], sessionSecret);
-}
-
-export function safeCompareCaseInsensitive(input, expected) {
-  if (!expected) return false;
-  const a = Buffer.from(String(input || '').trim().toLowerCase(), 'utf8');
-  const b = Buffer.from(expected.trim().toLowerCase(), 'utf8');
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
 }
 
 export async function readJsonBody(req) {

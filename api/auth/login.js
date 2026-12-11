@@ -5,14 +5,12 @@ import {
   getMissingEnvVars,
   isHttpsRequest,
   readJsonBody,
-  safeCompareCaseInsensitive,
   sendJson,
   signToken,
   verifyPasswordHash,
 } from '../_lib/auth.js';
 
-const INVALID_CREDS_MSG =
-  'Oops! Name alladhu password thappa irukku… Indha little universe namma rendu perukkaga mattum dhaan! 💜';
+const WRONG_PASSWORD_MSG = 'Wrong password da! Namma secret nyabagam illaya? 🥺💗';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -28,44 +26,32 @@ export default async function handler(req, res) {
     });
   }
 
-  const {
-    allowedFirst,
-    allowedSecond,
-    member1PasswordHash,
-    member2PasswordHash,
-    sessionSecret,
-  } = getAuthConfig();
+  const { member1, member2, universePasswordHash, sessionSecret } = getAuthConfig();
 
   try {
     const body = await readJsonBody(req);
-    const firstName = String(body.firstName || '').trim();
-    const secondName = String(body.secondName || '').trim();
-    const firstPassword = String(body.firstPassword || '');
-    const secondPassword = String(body.secondPassword || '');
+    const password = typeof body.password === 'string' ? body.password : '';
 
-    if (!firstName || !secondName || !firstPassword || !secondPassword) {
+    if (!password) {
       return sendJson(res, 400, {
         ok: false,
-        message: INVALID_CREDS_MSG,
+        message: WRONG_PASSWORD_MSG,
       });
     }
 
-    const firstMatches = safeCompareCaseInsensitive(firstName, allowedFirst);
-    const secondMatches = safeCompareCaseInsensitive(secondName, allowedSecond);
-    const pass1Matches = verifyPasswordHash(firstPassword, member1PasswordHash);
-    const pass2Matches = verifyPasswordHash(secondPassword, member2PasswordHash);
-
-    if (!firstMatches || !secondMatches || !pass1Matches || !pass2Matches) {
+    // Strict case-sensitive salted scrypt check
+    const matches = verifyPasswordHash(password, universePasswordHash);
+    if (!matches) {
       return sendJson(res, 401, {
         ok: false,
-        message: INVALID_CREDS_MSG,
+        message: WRONG_PASSWORD_MSG,
       });
     }
 
     const token = signToken(
       {
-        member1: allowedFirst,
-        member2: allowedSecond,
+        member1,
+        member2,
         exp: Date.now() + SESSION_TTL_MS,
       },
       sessionSecret
@@ -81,10 +67,7 @@ export default async function handler(req, res) {
       200,
       {
         ok: true,
-        members: {
-          member1: allowedFirst,
-          member2: allowedSecond,
-        },
+        members: { member1, member2 },
         photo: '/images/profile-couple.jpg',
       },
       { 'Set-Cookie': cookieStr }
