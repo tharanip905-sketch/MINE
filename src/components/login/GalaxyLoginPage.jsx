@@ -89,6 +89,7 @@ export default function GalaxyLoginPage() {
     isAuthenticated,
     authChecking,
     backendAvailable,
+    backendConfigured,
     pendingSession,
     loginWithNames,
     confirmEnterUniverse,
@@ -167,13 +168,26 @@ export default function GalaxyLoginPage() {
             </p>
           </div>
 
-          {!backendAvailable && (
+          {!authChecking && !backendAvailable && (
             <div className="glass-card demo-warning-banner" role="status">
               <ShieldAlert size={18} />
               <div>
                 <strong>Demo Notice (No Backend Detected):</strong> The authentication server is not
-                running right now. Private content cannot be securely unlocked until the backend
-                server is started (<code>npm run dev</code>).
+                reachable. Locally, start the backend (<code>npm run dev:server</code>) and
+                frontend (<code>npm run dev:client</code>), or run <code>npm run dev</code>. On
+                Vercel, ensure <code>api/</code> routes are deployed or <code>VITE_API_BASE_URL</code>{' '}
+                is set.
+              </div>
+            </div>
+          )}
+
+          {!authChecking && backendAvailable && !backendConfigured && (
+            <div className="glass-card demo-warning-banner" role="status">
+              <ShieldAlert size={18} />
+              <div>
+                <strong>Server Configuration Needed:</strong> Backend is connected, but{' '}
+                <code>ALLOWED_FIRST_NAME</code>, <code>ALLOWED_SECOND_NAME</code>, and{' '}
+                <code>SESSION_SECRET</code> environment variables are missing.
               </div>
             </div>
           )}

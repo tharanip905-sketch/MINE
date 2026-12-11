@@ -8,7 +8,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PRIVATE_MEDIA_DIR = path.join(__dirname, 'private_media');
 
-// Load .env from project root if present
 function loadEnvFile() {
   const envPath = path.join(ROOT_DIR, '.env');
   if (!fs.existsSync(envPath)) return;
@@ -29,19 +28,60 @@ function loadEnvFile() {
 loadEnvFile();
 
 const PORT = Number(process.env.PORT || 3001);
+const HOST = process.env.HOST || '0.0.0.0';
 const ALLOWED_FIRST = (process.env.ALLOWED_FIRST_NAME || '').trim();
 const ALLOWED_SECOND = (process.env.ALLOWED_SECOND_NAME || '').trim();
-// Generate an ephemeral secret in memory if SESSION_SECRET is unset (never hardcode a static secret)
+const FRONTEND_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+// Ephemeral runtime secret fallback if SESSION_SECRET is unset in local single-process mode
 const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const COOKIE_NAME = 'olu_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
-function sendJson(res, status, payload, extraHeaders = {}) {
+function getCorsHeaders(req) {
+  const origin = req.headers.origin;
+  if (!origin) return {};
+  const isAllowed =
+    FRONTEND_ORIGINS.includes(origin) ||
+    origin.endsWith('.vercel.app') ||
+    origin.startsWith('http://localhost:') ||
+    origin.startsWith('http://127.0.0.1:');
+  if (!isAllowed) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    Vary: 'Origin',
+  };
+}
+
+function isHttpsOrCrossSite(req) {
+  return (
+    req.headers['x-forwarded-proto'] === 'https' ||
+    Boolean(process.env.RENDER) ||
+    Boolean(process.env.RAILWAY_ENVIRONMENT)
+  );
+}
+
+function buildCookieHeader(req, tokenValue, maxAgeSeconds) {
+  const crossOrHttps = isHttpsOrCrossSite(req);
+  const sameSite = crossOrHttps ? 'SameSite=None; Secure' : 'SameSite=Lax';
+  return `${COOKIE_NAME}=${encodeURIComponent(
+    tokenValue
+  )}; HttpOnly; Path=/; ${sameSite}; Max-Age=${maxAgeSeconds}`;
+}
+
+function sendJson(req, res, status, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...getCorsHeaders(req),
     ...extraHeaders,
   });
   res.end(body);
@@ -55,7 +95,11 @@ function parseCookies(req) {
     if (idx === -1) continue;
     const k = part.slice(0, idx).trim();
     const v = part.slice(idx + 1).trim();
-    out[k] = decodeURIComponent(v);
+    try {
+      out[k] = decodeURIComponent(v);
+    } catch {
+      out[k] = v;
+    }
   }
   return out;
 }
@@ -128,23 +172,34 @@ function readJsonBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { ...getCorsHeaders(req) });
+    res.end();
+    return;
+  }
+
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   const pathname = urlObj.pathname;
 
   if (req.method === 'GET' && pathname === '/api/health') {
-    return sendJson(res, 200, {
+    return sendJson(req, res, 200, {
       ok: true,
       configured: Boolean(ALLOWED_FIRST && ALLOWED_SECOND),
     });
   }
 
   if (req.method === 'GET' && pathname === '/api/auth/session') {
+    const isConfigured = Boolean(ALLOWED_FIRST && ALLOWED_SECOND);
     const session = getAuthenticatedSession(req);
     if (!session) {
-      return sendJson(res, 200, { authenticated: false });
+      return sendJson(req, res, 200, {
+        authenticated: false,
+        configured: isConfigured,
+      });
     }
-    return sendJson(res, 200, {
+    return sendJson(req, res, 200, {
       authenticated: true,
+      configured: isConfigured,
       members: {
         member1: session.member1,
         member2: session.member2,
@@ -155,9 +210,10 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && pathname === '/api/auth/login') {
     if (!ALLOWED_FIRST || !ALLOWED_SECOND) {
-      return sendJson(res, 503, {
+      return sendJson(req, res, 503, {
         ok: false,
-        message: 'Server authentication is not configured.',
+        misconfigured: true,
+        message: 'Server authentication environment variables are not configured.',
       });
     }
 
@@ -167,7 +223,7 @@ const server = http.createServer(async (req, res) => {
       const secondName = String(body.secondName || '').trim();
 
       if (!firstName || !secondName) {
-        return sendJson(res, 400, {
+        return sendJson(req, res, 400, {
           ok: false,
           message: 'Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜',
         });
@@ -177,7 +233,7 @@ const server = http.createServer(async (req, res) => {
       const secondMatches = safeCompareCaseInsensitive(secondName, ALLOWED_SECOND);
 
       if (!firstMatches || !secondMatches) {
-        return sendJson(res, 401, {
+        return sendJson(req, res, 401, {
           ok: false,
           message: 'Oops! Indha little universe namma rendu perukkaga mattum dhaan! 💜',
         });
@@ -189,11 +245,10 @@ const server = http.createServer(async (req, res) => {
         exp: Date.now() + SESSION_TTL_MS,
       });
 
-      const cookieStr = `${COOKIE_NAME}=${encodeURIComponent(
-        token
-      )}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`;
+      const cookieStr = buildCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000));
 
       return sendJson(
+        req,
         res,
         200,
         {
@@ -207,39 +262,38 @@ const server = http.createServer(async (req, res) => {
         { 'Set-Cookie': cookieStr }
       );
     } catch {
-      return sendJson(res, 400, { ok: false, message: 'Invalid login request.' });
+      return sendJson(req, res, 400, { ok: false, message: 'Invalid login request.' });
     }
   }
 
   if (req.method === 'POST' && pathname === '/api/auth/logout') {
-    const clearCookie = `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`;
-    return sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
+    const clearCookie = buildCookieHeader(req, '', 0);
+    return sendJson(req, res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   }
 
-  // Protected private media endpoint
   if (req.method === 'GET' && pathname.startsWith('/api/private/media/')) {
     const session = getAuthenticatedSession(req);
     if (!session) {
-      return sendJson(res, 401, { ok: false, message: 'Authentication required.' });
+      return sendJson(req, res, 401, { ok: false, message: 'Authentication required.' });
     }
 
     const rel = pathname.replace('/api/private/media/', '');
     const parts = rel.split('/').filter(Boolean);
     if (parts.length !== 2) {
-      return sendJson(res, 404, { ok: false, message: 'Media not found.' });
+      return sendJson(req, res, 404, { ok: false, message: 'Media not found.' });
     }
 
     const [category, filename] = parts;
     if (!['memories', 'surprises'].includes(category)) {
-      return sendJson(res, 403, { ok: false, message: 'Forbidden media category.' });
+      return sendJson(req, res, 403, { ok: false, message: 'Forbidden media category.' });
     }
     if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
-      return sendJson(res, 400, { ok: false, message: 'Invalid filename.' });
+      return sendJson(req, res, 400, { ok: false, message: 'Invalid filename.' });
     }
 
     const filePath = path.join(PRIVATE_MEDIA_DIR, category, filename);
     if (!filePath.startsWith(PRIVATE_MEDIA_DIR) || !fs.existsSync(filePath)) {
-      return sendJson(res, 404, { ok: false, message: 'Media file not found.' });
+      return sendJson(req, res, 404, { ok: false, message: 'Media file not found.' });
     }
 
     const ext = path.extname(filename).toLowerCase();
@@ -253,23 +307,23 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': mimeMap[ext] || 'application/octet-stream',
       'Cache-Control': 'private, no-store',
+      ...getCorsHeaders(req),
     });
     fs.createReadStream(filePath).pipe(res);
     return;
   }
 
-  // Block any other /api/private/* route if unauthenticated
   if (pathname.startsWith('/api/private/')) {
     const session = getAuthenticatedSession(req);
     if (!session) {
-      return sendJson(res, 401, { ok: false, message: 'Authentication required.' });
+      return sendJson(req, res, 401, { ok: false, message: 'Authentication required.' });
     }
-    return sendJson(res, 404, { ok: false, message: 'Private endpoint not found.' });
+    return sendJson(req, res, 404, { ok: false, message: 'Private endpoint not found.' });
   }
 
-  sendJson(res, 404, { ok: false, message: 'Not found.' });
+  sendJson(req, res, 404, { ok: false, message: 'Not found.' });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[Auth Server] Running on http://127.0.0.1:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`[Auth Server] Listening on http://${HOST}:${PORT}`);
 });

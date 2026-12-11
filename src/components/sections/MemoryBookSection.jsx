@@ -13,6 +13,7 @@ import {
 import { DEFAULT_MEMORIES } from '../../data/defaultMemories';
 import { STORAGE_KEYS, loadFromStorage, saveToStorage } from '../../utils/storage';
 import { processImageUpload } from '../../utils/imageUtils';
+import { IS_CROSS_ORIGIN_API } from '../../utils/api';
 import SectionHeader from '../common/SectionHeader';
 import './MemoryBookSection.css';
 
@@ -296,6 +297,7 @@ export default function MemoryBookSection() {
                   alt={mem.caption}
                   className="polaroid-img"
                   loading="lazy"
+                  crossOrigin={IS_CROSS_ORIGIN_API ? 'use-credentials' : undefined}
                 />
                 <span className="polaroid-photo-shine" aria-hidden="true" />
               </button>
@@ -350,7 +352,11 @@ export default function MemoryBookSection() {
 
             <div key={activeMemory.id} className="lightbox-galaxy-polaroid">
               <div className="lightbox-image-stage">
-                <img src={activeMemory.image} alt={activeMemory.caption} />
+                <img
+                  src={activeMemory.image}
+                  alt={activeMemory.caption}
+                  crossOrigin={IS_CROSS_ORIGIN_API ? 'use-credentials' : undefined}
+                />
               </div>
 
               <div className="lightbox-meta">

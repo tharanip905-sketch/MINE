@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { STORAGE_KEYS, removeFromStorage } from '../utils/storage';
+import { apiUrl } from '../utils/api';
 
 const UniverseContext = createContext(null);
 
@@ -8,21 +9,24 @@ export function UniverseProvider({ children }) {
   const [pendingSession, setPendingSession] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [backendAvailable, setBackendAvailable] = useState(true);
+  const [backendConfigured, setBackendConfigured] = useState(true);
 
   const verifySession = useCallback(async () => {
     try {
-      const res = await fetch('/api/auth/session', {
+      const res = await fetch(apiUrl('/api/auth/session'), {
         method: 'GET',
         credentials: 'include',
       });
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || !contentType.includes('application/json')) {
         setBackendAvailable(false);
+        setBackendConfigured(false);
         setSession(null);
         return;
       }
       const data = await res.json();
       setBackendAvailable(true);
+      setBackendConfigured(data.configured !== false);
       if (data.authenticated && data.members) {
         setSession({
           member1: data.members.member1,
@@ -34,6 +38,7 @@ export function UniverseProvider({ children }) {
       }
     } catch {
       setBackendAvailable(false);
+      setBackendConfigured(false);
       setSession(null);
     } finally {
       setAuthChecking(false);
@@ -51,7 +56,7 @@ export function UniverseProvider({ children }) {
    */
   const loginWithNames = useCallback(async (firstName, secondName) => {
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -61,16 +66,30 @@ export function UniverseProvider({ children }) {
       const contentType = res.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
         setBackendAvailable(false);
+        setBackendConfigured(false);
         return {
           ok: false,
           noBackend: true,
           message:
-            'Backend authentication server is not running. Start the server (`npm run dev`) to unlock private access.',
+            'Authentication server is unreachable. Start the backend (`npm run dev:server`) and frontend (`npm run dev:client`) or configure VITE_API_BASE_URL.',
         };
       }
 
       const data = await res.json();
       setBackendAvailable(true);
+
+      if (res.status === 503) {
+        setBackendConfigured(false);
+        return {
+          ok: false,
+          misconfigured: true,
+          message:
+            data.message ||
+            'Server environment variables (ALLOWED_FIRST_NAME, ALLOWED_SECOND_NAME, SESSION_SECRET) are not configured.',
+        };
+      }
+
+      setBackendConfigured(true);
 
       if (!res.ok || !data.ok) {
         return {
@@ -89,11 +108,12 @@ export function UniverseProvider({ children }) {
       return { ok: true, session: authed };
     } catch {
       setBackendAvailable(false);
+      setBackendConfigured(false);
       return {
         ok: false,
         noBackend: true,
         message:
-          'Backend authentication server is unreachable. Start the backend server (`npm run dev`) to sign in.',
+          'Authentication server is unreachable. Start the backend (`npm run dev:server`) and frontend (`npm run dev:client`) or verify your Vercel API deployment.',
       };
     }
   }, []);
@@ -107,7 +127,7 @@ export function UniverseProvider({ children }) {
 
   const logout = useCallback(async (clearAllPersonalData = false) => {
     try {
-      await fetch('/api/auth/logout', {
+      await fetch(apiUrl('/api/auth/logout'), {
         method: 'POST',
         credentials: 'include',
       });
@@ -127,6 +147,7 @@ export function UniverseProvider({ children }) {
     isAuthenticated: Boolean(session?.member1 && session?.member2),
     authChecking,
     backendAvailable,
+    backendConfigured,
     loginWithNames,
     confirmEnterUniverse,
     logout,

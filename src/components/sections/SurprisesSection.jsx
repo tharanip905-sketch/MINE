@@ -22,6 +22,7 @@ import {
   deleteSurprisePhotoRecord,
   readSurpriseImageFile,
 } from '../../utils/indexedDb';
+import { IS_CROSS_ORIGIN_API } from '../../utils/api';
 import SectionHeader from '../common/SectionHeader';
 import './SurprisesSection.css';
 
@@ -76,6 +77,7 @@ function SurprisePhotoSlot({
             alt={`Surprise ${surpriseId} - ${slotTitle}`}
             className="surprise-photo-img"
             loading="lazy"
+            crossOrigin={IS_CROSS_ORIGIN_API ? 'use-credentials' : undefined}
           />
         ) : (
           <button
