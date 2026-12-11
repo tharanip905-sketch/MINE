@@ -11,6 +11,15 @@ export function getAuthConfig() {
   };
 }
 
+export function getMissingEnvVars() {
+  const { allowedFirst, allowedSecond, sessionSecret } = getAuthConfig();
+  const missing = [];
+  if (!allowedFirst) missing.push('ALLOWED_FIRST_NAME');
+  if (!allowedSecond) missing.push('ALLOWED_SECOND_NAME');
+  if (!sessionSecret) missing.push('SESSION_SECRET');
+  return missing;
+}
+
 export function isHttpsRequest(req) {
   return (
     req.headers['x-forwarded-proto'] === 'https' ||

@@ -90,6 +90,7 @@ export default function GalaxyLoginPage() {
     authChecking,
     backendAvailable,
     backendConfigured,
+    missingEnvVars,
     pendingSession,
     loginWithNames,
     confirmEnterUniverse,
@@ -185,9 +186,15 @@ export default function GalaxyLoginPage() {
             <div className="glass-card demo-warning-banner" role="status">
               <ShieldAlert size={18} />
               <div>
-                <strong>Server Configuration Needed:</strong> Backend is connected, but{' '}
-                <code>ALLOWED_FIRST_NAME</code>, <code>ALLOWED_SECOND_NAME</code>, and{' '}
-                <code>SESSION_SECRET</code> environment variables are missing.
+                <strong>Server Configuration Needed:</strong> Backend is connected, but these
+                Vercel environment variables are missing:{' '}
+                <code>
+                  {(missingEnvVars.length > 0
+                    ? missingEnvVars
+                    : ['ALLOWED_FIRST_NAME', 'ALLOWED_SECOND_NAME', 'SESSION_SECRET']
+                  ).join(', ')}
+                </code>
+                . Add them in Vercel Project Settings → Environment Variables and redeploy.
               </div>
             </div>
           )}

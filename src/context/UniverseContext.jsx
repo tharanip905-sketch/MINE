@@ -10,6 +10,7 @@ export function UniverseProvider({ children }) {
   const [authChecking, setAuthChecking] = useState(true);
   const [backendAvailable, setBackendAvailable] = useState(true);
   const [backendConfigured, setBackendConfigured] = useState(true);
+  const [missingEnvVars, setMissingEnvVars] = useState([]);
 
   const verifySession = useCallback(async () => {
     try {
@@ -21,12 +22,14 @@ export function UniverseProvider({ children }) {
       if (!res.ok || !contentType.includes('application/json')) {
         setBackendAvailable(false);
         setBackendConfigured(false);
+        setMissingEnvVars([]);
         setSession(null);
         return;
       }
       const data = await res.json();
       setBackendAvailable(true);
       setBackendConfigured(data.configured !== false);
+      setMissingEnvVars(Array.isArray(data.missing) ? data.missing : []);
       if (data.authenticated && data.members) {
         setSession({
           member1: data.members.member1,
@@ -148,6 +151,7 @@ export function UniverseProvider({ children }) {
     authChecking,
     backendAvailable,
     backendConfigured,
+    missingEnvVars,
     loginWithNames,
     confirmEnterUniverse,
     logout,

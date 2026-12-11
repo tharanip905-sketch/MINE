@@ -54,5 +54,12 @@ export default function handler(req, res) {
   res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
   res.setHeader('Cache-Control', 'private, no-store');
   const stream = fs.createReadStream(filePath);
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      sendJson(res, 500, { ok: false, message: 'Failed to read media file.' });
+    } else {
+      res.end();
+    }
+  });
   stream.pipe(res);
 }
