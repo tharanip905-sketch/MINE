@@ -1,7 +1,12 @@
 {
+  "functions": {
+    "api/private/media/[category]/[filename].js": {
+      "includeFiles": "server/private_media/**"
+    }
+  },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]
