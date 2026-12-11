@@ -1,0 +1,31 @@
+.not-found-root {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  position: relative;
+}
+
+.not-found-card {
+  position: relative;
+  z-index: 2;
+  max-width: 460px;
+  width: 100%;
+  padding: 36px 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.not-found-card h1 {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+}
+
+.not-found-card p {
+  color: var(--text-soft);
+  margin-bottom: 8px;
+}

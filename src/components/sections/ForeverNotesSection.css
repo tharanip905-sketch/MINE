@@ -1,0 +1,89 @@
+.forever-section {
+  padding-bottom: 110px;
+}
+
+.forever-letter-card {
+  max-width: 740px;
+  margin: 0 auto 48px;
+  padding: 46px 40px 38px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(46, 18, 86, 0.78), rgba(16, 8, 36, 0.9));
+  border: 1px solid rgba(242, 167, 213, 0.42);
+  box-shadow: 0 28px 64px rgba(4, 1, 15, 0.72), 0 0 48px rgba(185, 154, 255, 0.22);
+  backdrop-filter: blur(18px);
+  text-align: center;
+}
+
+.forever-heart-center {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.forever-salutation {
+  font-family: var(--font-handwritten);
+  font-size: clamp(2rem, 4.5vw, 2.75rem);
+  color: var(--accent-pink);
+  margin-bottom: 18px;
+}
+
+.forever-body {
+  font-family: var(--font-note);
+  font-size: clamp(1.35rem, 2.5vw, 1.62rem);
+  line-height: 1.65;
+  color: var(--text-white);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.forever-footer-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px dashed rgba(242, 167, 213, 0.3);
+}
+
+.forever-signature {
+  font-family: var(--font-handwritten);
+  font-size: 1.9rem;
+  background: linear-gradient(90deg, #ffffff, #f2a7d5, #f6d365);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.forever-edit-wrap {
+  text-align: left;
+}
+
+.forever-edit-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.closing-constellation-footer {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.closing-tagline {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.5rem;
+  color: var(--accent-lavender);
+}
+
+@media (max-width: 600px) {
+  .forever-letter-card {
+    padding: 32px 22px 28px;
+  }
+}

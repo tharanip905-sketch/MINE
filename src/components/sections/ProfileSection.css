@@ -1,0 +1,207 @@
+.profile-section {
+  display: flex;
+  justify-content: center;
+}
+
+.profile-cosmos-card {
+  position: relative;
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 46px 32px 42px;
+  text-align: center;
+  border-color: var(--glass-border-pink);
+  background: linear-gradient(160deg, rgba(44, 18, 86, 0.78), rgba(16, 8, 36, 0.92));
+  box-shadow:
+    0 26px 64px rgba(4, 1, 15, 0.72),
+    0 0 42px rgba(185, 154, 255, 0.24),
+    0 0 24px rgba(242, 167, 213, 0.16);
+}
+
+.profile-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  background: rgba(246, 211, 101, 0.12);
+  border: 1px solid rgba(246, 211, 101, 0.28);
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  margin-bottom: 14px;
+}
+
+.profile-heading {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.6vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  background: linear-gradient(120deg, #ffffff 12%, #b99aff 54%, #f2a7d5 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 30px;
+}
+
+.profile-avatar-stage {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  margin: 0 auto 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-photo-halo {
+  width: 214px;
+  height: 214px;
+  border-radius: 50%;
+  padding: 5px;
+  background: linear-gradient(135deg, #b99aff 0%, #f2a7d5 52%, #b99aff 100%);
+  box-shadow:
+    0 0 34px rgba(185, 154, 255, 0.55),
+    0 0 56px rgba(242, 167, 213, 0.35);
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.profile-couple-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+  border: 3px solid rgba(16, 8, 36, 0.78);
+}
+
+.profile-glow-heart {
+  position: absolute;
+  bottom: 10px;
+  right: 16px;
+  background: rgba(16, 8, 36, 0.88);
+  border: 1.5px solid rgba(242, 167, 213, 0.55);
+  border-radius: 50%;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgba(242, 167, 213, 0.45);
+}
+
+/* Subtle floating stars & tiny hearts around the photo */
+.orbit-charm {
+  position: absolute;
+  pointer-events: none;
+  animation: profileCharmFloat 4s ease-in-out infinite;
+}
+
+.c-star-1 {
+  top: 6px;
+  left: 16px;
+  color: var(--accent-lavender);
+  font-size: 1.05rem;
+  text-shadow: 0 0 12px rgba(185, 154, 255, 0.9);
+}
+
+.c-heart-1 {
+  top: 12px;
+  right: 14px;
+  color: var(--accent-pink);
+  font-size: 1rem;
+  text-shadow: 0 0 12px rgba(242, 167, 213, 0.9);
+  animation-delay: 0.7s;
+}
+
+.c-star-2 {
+  top: 50%;
+  left: -8px;
+  color: var(--accent-gold);
+  font-size: 0.95rem;
+  text-shadow: 0 0 10px rgba(246, 211, 101, 0.85);
+  animation-delay: 1.2s;
+}
+
+.c-heart-2 {
+  top: 44%;
+  right: -12px;
+  font-size: 0.95rem;
+  animation-delay: 1.6s;
+}
+
+.c-star-3 {
+  bottom: 14px;
+  left: 20px;
+  color: var(--accent-lavender);
+  font-size: 0.95rem;
+  text-shadow: 0 0 12px rgba(185, 154, 255, 0.9);
+  animation-delay: 2.1s;
+}
+
+.c-heart-3 {
+  bottom: -4px;
+  left: 46%;
+  color: var(--accent-pink);
+  font-size: 0.9rem;
+  animation-delay: 2.5s;
+}
+
+@keyframes profileCharmFloat {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0) scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.15);
+  }
+}
+
+.profile-couple-names {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 2.75rem);
+  font-weight: 700;
+  color: var(--text-white);
+  margin-bottom: 14px;
+  text-shadow: 0 0 24px rgba(185, 154, 255, 0.45);
+}
+
+.profile-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(185, 154, 255, 0.16);
+  border: 1px solid rgba(242, 167, 213, 0.42);
+  color: var(--accent-gold);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  margin-bottom: 18px;
+  box-shadow: 0 0 20px rgba(185, 154, 255, 0.2);
+}
+
+.profile-tagline {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.8vw, 1.55rem);
+  color: var(--accent-pink);
+}
+
+@media (max-width: 520px) {
+  .profile-cosmos-card {
+    padding: 34px 20px 30px;
+  }
+  .profile-avatar-stage {
+    width: 214px;
+    height: 214px;
+  }
+  .profile-photo-halo {
+    width: 184px;
+    height: 184px;
+  }
+}

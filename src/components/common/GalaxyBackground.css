@@ -1,0 +1,135 @@
+.galaxy-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 20% 18%, #251044 0%, #100824 52%, #070618 100%);
+  transition: filter 0.9s ease, background 0.9s ease;
+}
+
+.galaxy-backdrop.is-bright {
+  filter: brightness(1.38) saturate(1.25);
+}
+
+.galaxy-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.galaxy-nebula {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: 0.42;
+  transition: opacity 0.9s ease, transform 1.2s ease;
+}
+
+.galaxy-backdrop.is-bright .galaxy-nebula {
+  opacity: 0.68;
+  transform: scale(1.1);
+}
+
+.nebula-1 {
+  width: 520px;
+  height: 520px;
+  top: -120px;
+  left: -100px;
+  background: radial-gradient(circle, rgba(185, 154, 255, 0.52), transparent 70%);
+  animation: nebulaDrift 18s ease-in-out infinite alternate;
+}
+
+.nebula-2 {
+  width: 560px;
+  height: 560px;
+  bottom: -160px;
+  right: -110px;
+  background: radial-gradient(circle, rgba(242, 167, 213, 0.45), transparent 70%);
+  animation: nebulaDrift 22s ease-in-out infinite alternate-reverse;
+}
+
+.nebula-3 {
+  width: 380px;
+  height: 380px;
+  top: 42%;
+  left: 52%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(61, 29, 122, 0.55), transparent 72%);
+}
+
+.galaxy-planet {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.72;
+}
+
+.planet-lavender {
+  width: 68px;
+  height: 68px;
+  top: 13%;
+  right: 11%;
+  background: radial-gradient(circle at 30% 30%, #e5d4ff, #805ad5 65%, #2b1252);
+  box-shadow: 0 0 36px rgba(185, 154, 255, 0.42);
+  animation: floatSlow 9s ease-in-out infinite;
+}
+
+.planet-ringed {
+  width: 46px;
+  height: 46px;
+  bottom: 16%;
+  left: 8%;
+  background: radial-gradient(circle at 32% 30%, #ffd6eb, #c25595 70%, #3d1246);
+  box-shadow: 0 0 28px rgba(242, 167, 213, 0.4);
+  animation: floatSlow 11s ease-in-out infinite reverse;
+}
+
+.planet-ring {
+  position: absolute;
+  width: 82px;
+  height: 22px;
+  top: 50%;
+  left: 50%;
+  border: 2px solid rgba(246, 211, 101, 0.55);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+}
+
+.planet-gold {
+  width: 24px;
+  height: 24px;
+  top: 66%;
+  right: 16%;
+  background: radial-gradient(circle at 35% 35%, #fff6cc, #f6d365 75%, #9a6d19);
+  box-shadow: 0 0 22px rgba(246, 211, 101, 0.45);
+  animation: floatSlow 7.5s ease-in-out infinite;
+}
+
+@keyframes nebulaDrift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(35px, 25px) scale(1.12);
+  }
+}
+
+@media (max-width: 640px) {
+  .planet-lavender {
+    width: 44px;
+    height: 44px;
+    top: 8%;
+    right: 6%;
+  }
+  .planet-ringed {
+    width: 34px;
+    height: 34px;
+    bottom: 10%;
+    left: 5%;
+  }
+  .planet-ring {
+    width: 60px;
+    height: 16px;
+  }
+}

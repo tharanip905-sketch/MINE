@@ -1,0 +1,311 @@
+.counter-section {
+  position: relative;
+  overflow: hidden;
+}
+
+.counter-stars-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.counter-twinkle-star {
+  position: absolute;
+  color: var(--accent-lavender);
+  font-size: 0.9rem;
+  text-shadow: 0 0 12px rgba(185, 154, 255, 0.85);
+  animation: counterStarTwinkle ease-in-out infinite;
+}
+
+@keyframes counterStarTwinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+}
+
+.counter-center-heart {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin: -18px auto 24px;
+}
+
+.counter-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.counter-edit-form {
+  position: relative;
+  z-index: 2;
+  max-width: 820px;
+  margin: 0 auto 32px;
+  padding: 24px;
+}
+
+.counter-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.counter-edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Primary 6-unit Glassmorphism Counter Card */
+.counter-hero-panel {
+  position: relative;
+  z-index: 2;
+  padding: 34px 28px 30px;
+  text-align: center;
+  margin-bottom: 24px;
+  border-color: var(--glass-border-pink);
+  box-shadow: 0 24px 56px rgba(4, 1, 15, 0.65), 0 0 38px rgba(185, 154, 255, 0.22);
+  animation: counterLoadRise 0.8s var(--ease-dreamy);
+}
+
+@keyframes counterLoadRise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.counter-hero-panel h3,
+.counter-panel h3 {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  margin-bottom: 22px;
+}
+
+.counter-six-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.counter-secondary-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.counter-panel {
+  padding: 28px 22px;
+  text-align: center;
+}
+
+.counter-panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-gold);
+  margin-bottom: 8px;
+}
+
+.counter-digits-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.digit-box {
+  background: rgba(12, 6, 30, 0.75);
+  border: 1px solid rgba(185, 154, 255, 0.28);
+  border-radius: 16px;
+  padding: 18px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.digit-box.is-featured:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-pink);
+  box-shadow: 0 10px 26px rgba(242, 167, 213, 0.24);
+}
+
+.digit-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #ffffff 10%, #b99aff 55%, #f2a7d5 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.digit-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+/* Glowing Timeline */
+.journey-glow-timeline {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(185, 154, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.timeline-endpoint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 112px;
+}
+
+.endpoint-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-pink);
+  box-shadow: 0 0 18px rgba(242, 167, 213, 0.9);
+}
+
+.endpoint-dot.is-now {
+  background: var(--accent-gold);
+  box-shadow: 0 0 18px rgba(246, 211, 101, 0.9);
+  animation: pulseGlow 2.2s ease-in-out infinite;
+}
+
+.endpoint-date {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-white);
+}
+
+.endpoint-sub {
+  font-size: 0.72rem;
+  color: var(--accent-lavender);
+}
+
+.timeline-glow-beam {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--accent-lavender), var(--accent-pink), var(--accent-gold));
+  box-shadow: 0 0 16px rgba(185, 154, 255, 0.65);
+  overflow: hidden;
+}
+
+.beam-traveler {
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #ffffff, transparent);
+  animation: beamPulse 3s ease-in-out infinite;
+}
+
+@keyframes beamPulse {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 105%;
+  }
+}
+
+.anniversary-today-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(185, 154, 255, 0.25), rgba(242, 167, 213, 0.28));
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.milestone-strip-date {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin: -14px 0 18px;
+}
+
+.milestone-arrived {
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.counter-final-quote {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-top: 32px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.8vw, 1.7rem);
+  background: linear-gradient(90deg, #ffffff, #f2a7d5, #f6d365);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (max-width: 960px) {
+  .counter-six-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .counter-secondary-grid,
+  .counter-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .counter-hero-panel {
+    padding: 24px 16px;
+  }
+  .counter-six-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .counter-digits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .journey-glow-timeline {
+    flex-direction: column;
+  }
+  .timeline-glow-beam {
+    width: 3px;
+    height: 44px;
+    flex: none;
+  }
+}

@@ -1,0 +1,35 @@
+.floating-hearts-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.floating-heart-item {
+  position: absolute;
+  bottom: -24px;
+  color: var(--accent-pink);
+  text-shadow: 0 0 12px rgba(242, 167, 213, 0.65);
+  animation: riseHeart linear infinite;
+}
+
+@keyframes riseHeart {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-48vh) translateX(14px) scale(1);
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-102vh) translateX(-14px) scale(1.1);
+    opacity: 0;
+  }
+}

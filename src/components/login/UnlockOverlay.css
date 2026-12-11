@@ -1,0 +1,120 @@
+.unlock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at center, rgba(185, 154, 255, 0.24), rgba(16, 8, 36, 0.78));
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  animation: unlockFadeIn 0.55s var(--ease-dreamy) forwards;
+}
+
+.unlock-burst-ring {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 2px solid rgba(242, 167, 213, 0.55);
+  box-shadow: 0 0 42px rgba(185, 154, 255, 0.48);
+  animation: burstExpand 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.unlock-burst-ring.delay-1 {
+  animation-delay: 0.8s;
+  border-color: rgba(246, 211, 101, 0.45);
+}
+
+.unlock-content-card {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  max-width: 580px;
+  width: 100%;
+  padding: 42px 32px 36px;
+  border-color: rgba(242, 167, 213, 0.5);
+  box-shadow: 0 28px 65px rgba(4, 1, 16, 0.78), 0 0 50px rgba(185, 154, 255, 0.35);
+  animation: unlockRise 0.75s var(--ease-dreamy) forwards;
+}
+
+.unlock-sparkles-top {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  color: var(--accent-gold);
+  font-size: 1.05rem;
+  margin-bottom: 10px;
+  animation: pulseGlow 2.4s ease-in-out infinite;
+}
+
+.unlock-heart-center {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.unlock-welcome-heading {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  background: linear-gradient(120deg, #ffffff 10%, #f2a7d5 58%, #f6d365 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 16px;
+}
+
+.unlock-welcome-message {
+  color: var(--text-soft);
+  font-size: 1.06rem;
+  line-height: 1.75;
+  max-width: 480px;
+  margin: 0 auto 28px;
+}
+
+.unlock-enter-btn {
+  padding: 15px 32px;
+  font-size: 1.05rem;
+  box-shadow: 0 0 32px rgba(242, 167, 213, 0.55), 0 0 56px rgba(185, 154, 255, 0.4);
+}
+
+@keyframes unlockFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes unlockRise {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes burstExpand {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.9);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .unlock-content-card {
+    padding: 32px 20px 28px;
+  }
+}
